@@ -1,25 +1,25 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Note } from '../../types/note';
-import { deleteNote } from '../../services/noteService';
 import css from './NoteList.module.css';
+import type { Note } from '../../types/note';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deleteNote } from '../../services/noteService';
 
 interface NoteListProps {
   notes: Note[];
-  onDelete: (id: string) => void;
 }
 
-export default function NoteList({ notes, onDelete }: NoteListProps) {
+export default function NoteList({ notes }: NoteListProps) {
   const queryClient = useQueryClient();
 
   const deleteNoteMutation = useMutation({
-    mutationFn: (noteId: string) => deleteNote(noteId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notes'] }),
+    mutationFn: (id: string) => deleteNote(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+    },
   });
 
-  const handleDelete = (noteId: string) => {
-    deleteNoteMutation.mutate(noteId);
-    onDelete(noteId);
-  };
+  if (!notes || notes.length === 0) {
+    return null;
+  }
 
   return (
     <ul className={css.list}>
@@ -32,7 +32,7 @@ export default function NoteList({ notes, onDelete }: NoteListProps) {
             <button
               className={css.button}
               type="button"
-              onClick={() => handleDelete(note.id)}
+              onClick={() => deleteNoteMutation.mutate(note.id)}
             >
               Delete
             </button>

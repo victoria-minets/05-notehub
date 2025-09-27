@@ -1,17 +1,28 @@
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
-import css from './NoteForm.module.css';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createNote } from '../../services/noteService';
 import type { NoteTag, CreateNoteRequest } from '../../types/note';
-
-interface NoteFormProps {
-  onSubmit: (values: CreateNoteRequest) => void;
-  onCancel: () => void;
-}
+import css from './NoteForm.module.css';
 
 // Допустимі теги
 const noteTags: NoteTag[] = ['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'];
 
-export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
+interface NoteFormProps {
+  onCancel: () => void;
+}
+
+export default function NoteForm({ onCancel }: NoteFormProps) {
+  const queryClient = useQueryClient();
+
+  const createNoteMutation = useMutation({
+    mutationFn: (values: CreateNoteRequest) => createNote(values),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+      onCancel();
+    },
+  });
+
   const initialValues: CreateNoteRequest = {
     title: '',
     content: '',
@@ -29,20 +40,16 @@ export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
       .required('Required'),
   });
 
-  const handleSubmit = (values: CreateNoteRequest) => {
-    // Приводимо tag до NoteTag, бо select завжди повертає string
-    const newNote: CreateNoteRequest = {
-      ...values,
-      tag: values.tag as NoteTag,
-    };
-    onSubmit(newNote);
-  };
-
   return (
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={handleSubmit}
+      onSubmit={(values) =>
+        createNoteMutation.mutate({
+          ...values,
+          tag: values.tag as NoteTag, // select завжди string → кастимо
+        })
+      }
     >
       {({ isSubmitting }) => (
         <Form className={css.form}>

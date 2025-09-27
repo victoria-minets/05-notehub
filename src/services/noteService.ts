@@ -1,51 +1,20 @@
-// // src/services/noteService.ts
-// import axios from 'axios';
-// import type {
-//   Note,
-//   FetchNotesResponse,
-//   FetchNotesRequest,
-//   CreateNoteRequest,
-// } from '../types/note';
-
-// // Базовий URL та заголовки для всіх запитів
-// axios.defaults.baseURL = 'https://notehub-public.goit.study/api';
-// axios.defaults.headers.common['Authorization'] = `Bearer ${
-//   import.meta.env.VITE_NOTEHUB_TOKEN
-// }`;
-// axios.defaults.headers.common['Content-Type'] = 'application/json';
-
-// // Отримати список нотаток (з пагінацією та пошуком)
-// export const fetchNotes = async ({
-//   page = 1,
-//   perPage = 12,
-//   search = '',
-// }: FetchNotesRequest): Promise<FetchNotesResponse> => {
-//   const res = await axios.get<FetchNotesResponse>('/notes', {
-//     params: { page, perPage, search },
-//   });
-//   return res.data;
-// };
-
-// // Створити нову нотатку
-// export const createNote = async (data: CreateNoteRequest): Promise<Note> => {
-//   const res = await axios.post<Note>('/notes', data);
-//   return res.data;
-// };
-
-// // Видалити нотатку за ID
-// export const deleteNote = async (id: string): Promise<void> => {
-//   await axios.delete(`/notes/${id}`);
-// };
-
 import axios from 'axios';
-import type {
-  Note,
-  FetchNotesResponse,
-  FetchNotesRequest,
-  CreateNoteRequest,
-} from '../types/note';
+import type { Note, CreateNoteRequest } from '../types/note';
 
-// // Базовий URL та заголовки для всіх запитів
+// Відповідь від бекенду для списку нотаток
+interface FetchNotesResponse {
+  notes: Note[];
+  totalPages: number;
+}
+
+// Параметри для запиту нотаток (пошук + пагінація)
+interface FetchNotesRequest {
+  page?: number;
+  perPage?: number;
+  search?: string;
+}
+
+// Базовий URL та заголовки для всіх запитів
 axios.defaults.baseURL = 'https://notehub-public.goit.study/api';
 axios.defaults.headers.common['Authorization'] = `Bearer ${
   import.meta.env.VITE_NOTEHUB_TOKEN
@@ -70,7 +39,8 @@ export async function createNote(data: CreateNoteRequest): Promise<Note> {
   return note;
 }
 
-// Видалити нотатку за ID
-export async function deleteNote(id: string): Promise<void> {
-  await axios.delete(`/notes/${id}`);
+// Видалити нотатку за ID (повертаємо видалену нотатку)
+export async function deleteNote(id: string): Promise<Note> {
+  const { data } = await axios.delete<Note>(`/notes/${id}`);
+  return data;
 }
